@@ -6,7 +6,7 @@ allowed-tools: Read Write Glob Bash
 
 # Proven-Ad Reference Deck
 
-For a research table of competitor ads (no deck), use the `competitor-ad-research` skill.
+For a research table of competitor ads (no deck), use the [`competitor-ad-research`](https://github.com/vishant-art/competitor-ad-research) skill.
 This skill is for the printed deck a shoot crew works from.
 
 Pull competitor ads that are already making money, throw out the ones that are not really
@@ -22,7 +22,7 @@ One short message. Ask for:
 - **The competitor.** Best is their Ad Library page URL, which contains an exact page ID
   (`facebook.com/ads/library/?...&view_all_page_id=123456789`). A page *name* also works but
   is fuzzy. If they have neither, take a category search term instead.
-- **Countries.** Default: `ALL,US,GB,KR,AU` plus their own market. See "Why search more than one country" below.
+- **Countries.** Default: `US,GB,KR,AU` plus their own market (two-letter codes only; `ALL` is not accepted). See "Why search more than one country" below.
 - **Minimum days live.** Default 90. Under 14 days means still testing; 200+ is evergreen.
 
 You can take several competitors. Run the fetch once per competitor.
@@ -30,7 +30,7 @@ You can take several competitors. Run the fetch once per competitor.
 ## Step 2 — Fetch, across countries, with the videos
 
 ```bash
-python3 "$CLAUDE_SKILL_DIR/scripts/fetch.py" --page-id 123456789 --country ALL,US,GB,KR,AU,IN \
+python3 "$CLAUDE_SKILL_DIR/scripts/fetch.py" --page-id 123456789 --country US,GB,KR,AU,IN \
   --min-days 90 --keep 12 --videos
 ```
 
@@ -39,13 +39,18 @@ This writes `shots/01.jpg…`, `videos/<library id>.mp4` for video ads, and `ads
 (advertiser, days_live, countries, ad library url, ad copy, CTA, landing page — already
 filled in, never retype these). No API key or token is used.
 
+The fetch uses `meta-ads-collector`, an unofficial third-party Python library (not made or
+supported by Meta). It reads the same internal API the Ad Library website uses, so it can
+break without warning when Meta changes the site. Install it in a virtual environment.
+
 **Why search more than one country.** In many markets the local results for a category are
 mostly copycats and drop-shippers rerunning the same few ads. The ads that first proved a
-structure often run in the US, UK, Korea or Australia. Adapting a foreign structure to the
-local buyer gave better story ads than copying the local copycats. An ad that runs in several
+structure often run in the US, UK, Korea or Australia. In our own work, adapting a foreign
+structure to the local buyer gave better story ads than copying the local copycats. An ad that runs in several
 countries for a long time is stronger proof than one that runs long in one.
 
-- `NO_COLLECTOR` → tell them to run `pip install meta-ads-collector`.
+- `NO_COLLECTOR` → the library is missing. Tell them to run `pip install meta-ads-collector`
+  (ideally inside a virtual environment) and say it is unofficial.
 - `NO_YTDLP` → `pip install yt-dlp`, or run without `--videos` and download by hand (below).
 - `NO_ADS` → lower `--min-days`, or the page name matched nothing. Suggest the page ID.
 - Warnings about `doc_id` are normal. The library reverse-engineers Meta's internal API, so

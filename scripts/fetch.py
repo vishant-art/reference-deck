@@ -3,17 +3,20 @@
 thumbnails, and optionally download the videos with yt-dlp.
 
 No API key or token is needed. Requires: pip install meta-ads-collector
+(an unofficial, third-party library that reads Meta's internal Ad Library API; it is not
+made or supported by Meta and can break when Meta changes the site).
 Video download also needs yt-dlp on PATH (pip install yt-dlp, or brew install yt-dlp).
 
   python3 fetch.py --page-id 123456789 --country IN --min-days 90
   python3 fetch.py --page "Brand Name" --country US,GB,AU,IN --min-days 90
-  python3 fetch.py --query "dog food" --country ALL,US,GB,KR,AU,IN --min-days 120 --videos
+  python3 fetch.py --query "dog food" --country US,GB,KR,AU,IN --min-days 120 --videos
 
 --page-id is exact. --page and --query are fuzzy and WILL return unrelated advertisers,
 so every result must still be looked at (and every video watched) before it is used.
 
 --country takes one code or a comma list. Each country is searched in turn; ads seen in
-more than one country are kept once, with every country listed.
+more than one country are kept once, with every country listed. "ALL" is not accepted
+by meta-ads-collector (tested with 1.7.2), so it is skipped with a warning.
 
 Writes shots/01.jpg ... , videos/<library id>.mp4 (with --videos) and ads.json,
 longest-running first.
@@ -65,7 +68,7 @@ def main():
     p.add_argument('--page', help='Competitor page name (fuzzy)')
     p.add_argument('--query', help='Search term (fuzzy)')
     p.add_argument('--country', default='IN',
-                   help='Two-letter code or comma list, e.g. ALL,US,GB,KR,AU,IN (default IN)')
+                   help='Two-letter code or comma list, e.g. US,GB,KR,AU,IN (default IN)')
     p.add_argument('--limit', type=int, default=200, help='Max results per country')
     p.add_argument('--min-days', type=int, default=90)
     p.add_argument('--keep', type=int, default=12)
@@ -86,6 +89,12 @@ def main():
     want = norm(a.page) if a.page else None
     by_id, dropped = {}, 0
     countries = [x.strip().upper() for x in a.country.split(',') if x.strip()]
+    if 'ALL' in countries:
+        print("  ALL: skipped, meta-ads-collector only takes two-letter country codes",
+              file=sys.stderr)
+        countries = [x for x in countries if x != 'ALL']
+    if not countries:
+        sys.exit("NO_COUNTRY: give at least one two-letter country code, e.g. --country US")
 
     for country in countries:
         try:
